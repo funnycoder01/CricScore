@@ -342,7 +342,31 @@
     </div>
   </div>
 
-  <!-- MODAL: SELECT OPENERS / NEW BOWLER -->
+  <!-- MODAL: SELECT OPENING BATSMEN & BOWLER -->
+  <div class="modal-backdrop" id="modalOpeners">
+    <div class="modal">
+      <div class="card-title">
+        <span id="openersModalTitle">Select Openers &amp; Bowler</span>
+        <button type="button" class="btn btn-sm" id="btnBackToSquads" onclick="cancelOpenersToSquads()">Back</button>
+      </div>
+      <p class="muted" id="openersModalDesc" style="margin-bottom:12px;">Choose who opens the batting and who bowls the first over:</p>
+      <div class="form-group">
+        <label for="openerStrikerSelect">Striker (On Strike)</label>
+        <select id="openerStrikerSelect"></select>
+      </div>
+      <div class="form-group">
+        <label for="openerNonStrikerSelect">Non-Striker</label>
+        <select id="openerNonStrikerSelect"></select>
+      </div>
+      <div class="form-group">
+        <label for="openerBowlerSelect">Opening Bowler</label>
+        <select id="openerBowlerSelect"></select>
+      </div>
+      <button type="button" class="btn btn-primary btn-full" onclick="confirmOpeners()">Start Innings</button>
+    </div>
+  </div>
+
+  <!-- MODAL: SELECT NEXT BOWLER -->
   <div class="modal-backdrop" id="modalBowler">
     <div class="modal">
       <div class="card-title">
