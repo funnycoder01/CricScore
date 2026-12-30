@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CricScore — Offline Cricket Scoring</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <svg class="icon" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M5.5 7.5c3 2.5 5 6.5 5.5 11"></path>
+          <path d="M13 5.5c.5 4.5 2.5 8.5 5.5 11"></path>
+        </svg>
+        <span>CricScore</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-sm" id="btnResumeHint" style="display:none;" onclick="showPage('scoring')">Live</button>
+        <button class="btn btn-sm" onclick="resetApp()">New Match</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- PAGE 1: MATCH SETUP -->
+    <section id="page-setup" class="page active">
+      <div class="card">
+        <div class="card-title">
+          <div class="card-title-left">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+            <span>Match Setup</span>
+          </div>
+          <span class="muted">Step 1 of 3</span>
+        </div>
+
+        <div class="setup-actions">
+          <button type="button" class="action-tile" onclick="focusField('matchName')">
+            <span class="action-tile-label">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+              Add Match Name
+            </span>
+            <span class="action-tile-val" id="previewMatchName">Not set</span>
+          </button>
+          <button type="button" class="action-tile" onclick="focusField('teamAName')">
+            <span class="action-tile-label">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+              Add Team Name
+            </span>
+            <span class="action-tile-val" id="previewTeams">Not set</span>
+          </button>
+          <button type="button" class="action-tile" onclick="focusField('totalOvers')">
+            <span class="action-tile-label">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              Overs
+            </span>
+            <span class="action-tile-val" id="previewOvers">5 Overs</span>
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label for="matchName">Match Name</label>
+          <input type="text" id="matchName" placeholder="e.g., Sunday Friendly" oninput="syncSetupPreview()" />
+        </div>
+
+        <div class="form-group">
+          <label for="teamAName">Team 1 Name (Batting First)</label>
+          <input type="text" id="teamAName" placeholder="e.g., Strikers XI" oninput="syncSetupPreview()" />
+        </div>
+
+        <div class="form-group">
+          <label for="teamBName">Team 2 Name (Bowling First)</label>
+          <input type="text" id="teamBName" placeholder="e.g., Challengers XI" oninput="syncSetupPreview()" />
+        </div>
+
+        <div class="form-group">
+          <label for="totalOvers">Number of Overs per Innings</label>
+          <input type="number" id="totalOvers" min="1" max="50" value="5" oninput="syncSetupPreview()" />
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="btn-row">
+          <button type="button" class="btn" onclick="loadDemoData()">Load Demo Teams</button>
+          <button type="button" class="btn btn-primary" onclick="goToSquads()">
+            <span>Next: Add Players</span>
+            <svg class="icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: SQUAD SETUP -->
+    <section id="page-squads" class="page">
+      <div class="card">
+        <div class="card-title">
+          <div class="card-title-left">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span>Add Players</span>
+          </div>
+          <span class="muted">Step 2 of 3</span>
+        </div>
+
+        <div class="tabs">
+          <button type="button" class="tab-btn active" id="tabTeamA" onclick="switchSquadTab('A')">Team 1</button>
+          <button type="button" class="tab-btn" id="tabTeamB" onclick="switchSquadTab('B')">Team 2</button>
+        </div>
+
+        <button type="button" class="btn btn-full" onclick="openAddPlayerModal()">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <span>Add Player to <span id="activeSquadLabel">Team 1</span></span>
+        </button>
+
+        <div class="player-list" id="squadList"></div>
+
+        <div class="divider"></div>
+
+        <div class="btn-row">
+          <button type="button" class="btn" onclick="showPage('setup')">Back</button>
+          <button type="button" class="btn btn-primary" onclick="startMatchFromSquads()">Start Scoring</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: LIVE SCORING -->
+    <section id="page-scoring" class="page">
+      <div class="card">
+        <div class="card-title">
+          <div class="card-title-left">
+            <span id="liveMatchTitle">Match</span>
+          </div>
+          <span class="muted" id="liveInningsLabel">1st Innings</span>
+        </div>
+
+        <div class="score-hero">
+          <div>
+            <div class="muted" id="liveBattingTeam">Team A</div>
+            <div class="score-main"><span id="liveRuns">0</span>/<span id="liveWickets">0</span></div>
+          </div>
+          <div style="text-align:right;">
+            <div class="score-overs">Overs: <strong id="liveOvers">0.0</strong> / <span id="liveMaxOvers">5</span></div>
+            <div class="muted">CRR: <span id="liveCRR">0.00</span></div>
+          </div>
+        </div>
+
+        <div class="target-banner" id="targetBanner" style="display:none;">
+          <span id="targetText">Target: 0</span>
+          <span id="rrrText">RRR: 0.00</span>
+        </div>
+
+        <div class="over-strip" id="thisOverStrip">
+          <span class="muted">This over:</span>
+        </div>
+      </div>
+
+      <!-- Current Batsmen & Bowler -->
+      <div class="card">
+        <div class="table-scroll">
+          <table class="stats-table">
+            <thead>
+              <tr>
+                <th>Batsman</th>
+                <th class="num">R</th>
+                <th class="num">B</th>
+                <th class="num">4s</th>
+                <th class="num">6s</th>
+                <th class="num">SR</th>
+              </tr>
+            </thead>
+            <tbody id="liveBatsmenBody"></tbody>
+          </table>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="table-scroll">
+          <table class="stats-table">
+            <thead>
+              <tr>
+                <th>Bowler</th>
+                <th class="num">O</th>
+                <th class="num">M</th>
+                <th class="num">R</th>
+                <th class="num">W</th>
+                <th class="num">ECO</th>
+              </tr>
+            </thead>
+            <tbody id="liveBowlerBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Ball-by-Ball Keypad -->
+      <div class="card">
+        <div class="card-title">
+          <span>Record Ball</span>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-sm" onclick="swapStrike()">Swap Strike</button>
+            <button type="button" class="btn btn-sm" onclick="undoBall()">
+              <svg class="icon" viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+              Undo
+            </button>
+          </div>
+        </div>
+
+        <div class="keypad">
+          <button type="button" class="key-btn" onclick="recordBall(0, 'normal')">0<span class="key-sub">Dot</span></button>
+          <button type="button" class="key-btn" onclick="recordBall(1, 'normal')">1<span class="key-sub">Single</span></button>
+          <button type="button" class="key-btn" onclick="recordBall(2, 'normal')">2<span class="key-sub">Double</span></button>
+          <button type="button" class="key-btn" onclick="recordBall(3, 'normal')">3<span class="key-sub">Triple</span></button>
+          <button type="button" class="key-btn" onclick="recordBall(4, 'normal')">4<span class="key-sub">Four</span></button>
+          <button type="button" class="key-btn" onclick="recordBall(6, 'normal')">6<span class="key-sub">Six</span></button>
+          <button type="button" class="key-btn" onclick="openExtraModal('wide')">WD<span class="key-sub">Wide</span></button>
+          <button type="button" class="key-btn" onclick="openExtraModal('noball')">NB<span class="key-sub">No Ball</span></button>
+          <button type="button" class="key-btn" onclick="openExtraModal('bye')">B<span class="key-sub">Bye</span></button>
+          <button type="button" class="key-btn" onclick="openExtraModal('legbye')">LB<span class="key-sub">Leg Bye</span></button>
+          <button type="button" class="key-btn key-accent" style="grid-column: span 2;" onclick="openWicketModal()">WICKET</button>
+        </div>
+
+        <div class="divider"></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm" onclick="endCurrentInningsManually()">End Innings</button>
+          <button type="button" class="btn btn-sm" onclick="viewScorecardFromLive()">View Full Scorecard</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: RESULT & FULL SCORECARD -->
+    <section id="page-result" class="page">
+      <div class="result-box">
+        <div class="muted" id="resultMatchName">Match Result</div>
+        <div class="result-title" id="resultSummary">Match Complete</div>
+        <div class="muted" id="resultMargin"></div>
+      </div>
+
+      <div id="scorecardContainer" style="display:flex; flex-direction:column; gap:12px;"></div>
+
+      <div class="btn-row">
+        <button type="button" class="btn" id="btnBackToLive" style="display:none;" onclick="showPage('scoring')">Back to Live Scoring</button>
+        <button type="button" class="btn btn-primary" onclick="resetApp()">Start New Match</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: ADD PLAYER (Bottom Pop-up) -->
+  <div class="modal-backdrop" id="modalAddPlayer">
+    <div class="modal">
+      <div class="card-title">
+        <span>Add Player — <span id="modalTeamTitle">Team 1</span></span>
+        <button type="button" class="btn btn-sm" onclick="closeModal('modalAddPlayer')">Close</button>
+      </div>
+
+      <div class="form-group">
+        <label for="playerNameInput">Player Name</label>
+        <input type="text" id="playerNameInput" placeholder="Enter player name" />
+      </div>
+
+      <div class="form-group">
+        <label>Batting Style</label>
+        <div class="radio-grid">
+          <label class="radio-option">
+            <input type="radio" name="batStyle" value="Right-handed batsman" checked />
+            Right-handed
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="batStyle" value="Left-handed batsman" />
+            Left-handed
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="bowlStyleSelect">Bowling Type</label>
+        <select id="bowlStyleSelect">
+          <option value="None">None (Non-bowler)</option>
+          <option value="Right-arm Fast">Right-arm Fast</option>
+          <option value="Right-arm Medium">Right-arm Medium</option>
+          <option value="Right-arm Off-break">Right-arm Off-break</option>
+          <option value="Right-arm Leg-break">Right-arm Leg-break</option>
+          <option value="Left-arm Fast">Left-arm Fast</option>
+          <option value="Left-arm Medium">Left-arm Medium</option>
+          <option value="Left-arm Orthodox">Left-arm Orthodox</option>
+          <option value="Left-arm Wrist-spin">Left-arm Wrist-spin</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-full" onclick="saveNewPlayer()">Save Player</button>
+    </div>
+  </div>
+
+  <!-- MODAL: EXTRA RUNS (Wide, No Ball, Bye, Leg Bye) -->
+  <div class="modal-backdrop" id="modalExtra">
+    <div class="modal">
+      <div class="card-title">
+        <span id="extraModalTitle">Extra</span>
+        <button type="button" class="btn btn-sm" onclick="closeModal('modalExtra')">Cancel</button>
+      </div>
+      <p class="muted" id="extraModalDesc" style="margin-bottom:12px;">Select additional runs taken on this ball:</p>
+      <div class="keypad">
+        <button type="button" class="key-btn" onclick="confirmExtra(0)">+0</button>
+        <button type="button" class="key-btn" onclick="confirmExtra(1)">+1</button>
+        <button type="button" class="key-btn" onclick="confirmExtra(2)">+2</button>
+        <button type="button" class="key-btn" onclick="confirmExtra(3)">+3</button>
+        <button type="button" class="key-btn" onclick="confirmExtra(4)">+4</button>
+        <button type="button" class="key-btn" onclick="confirmExtra(6)">+6</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: WICKET -->
+  <div class="modal-backdrop" id="modalWicket">
+    <div class="modal">
+      <div class="card-title">
+        <span>Fall of Wicket</span>
+        <button type="button" class="btn btn-sm" onclick="closeModal('modalWicket')">Cancel</button>
+      </div>
+      <div class="form-group">
+        <label for="wicketType">Dismissal Type</label>
+        <select id="wicketType">
+          <option value="Bowled">Bowled</option>
+          <option value="Caught">Caught</option>
+          <option value="LBW">LBW</option>
+          <option value="Run Out">Run Out</option>
+          <option value="Stumped">Stumped</option>
+          <option value="Hit Wicket">Hit Wicket</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="outBatsmanSelect">Batsman Out</label>
+        <select id="outBatsmanSelect"></select>
+      </div>
+      <div class="form-group">
+        <label for="nextBatsmanSelect">New Batsman</label>
+        <select id="nextBatsmanSelect"></select>
+      </div>
+      <button type="button" class="btn btn-primary btn-full" onclick="confirmWicket()">Confirm Wicket</button>
+    </div>
+  </div>
+
+  <!-- MODAL: SELECT OPENERS / NEW BOWLER -->
+  <div class="modal-backdrop" id="modalBowler">
+    <div class="modal">
+      <div class="card-title">
+        <span>Select Next Bowler</span>
+      </div>
+      <p class="muted" style="margin-bottom:12px;">Over completed. Choose a bowler for the next over:</p>
+      <div class="form-group">
+        <select id="newBowlerSelect"></select>
+      </div>
+      <button type="button" class="btn btn-primary btn-full" onclick="confirmNewBowler()">Continue Over</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
