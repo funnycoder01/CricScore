@@ -50,10 +50,10 @@ function createEmptyInnings(batTeamKey, bowlTeamKey) {
     wickets: 0,
     legalBalls: 0,
     extras: { wide: 0, noball: 0, bye: 0, legbye: 0 },
-    strikerIdx: 0,
-    nonStrikerIdx: 1,
-    nextBatsmanIdx: 2,
-    bowlerIdx: 0,
+    openersSelected: false,
+    strikerIdx: -1,
+    nonStrikerIdx: -1,
+    bowlerIdx: -1,
     thisOver: [],
     batsmen,
     bowlers
@@ -345,40 +345,159 @@ function renderScoring() {
   // Active Batsmen
   const batBody = document.getElementById('liveBatsmenBody');
   batBody.innerHTML = '';
-  [inn.strikerIdx, inn.nonStrikerIdx].forEach((bIdx, pos) => {
-    const b = inn.batsmen[bIdx];
-    if (!b) return;
-    const tr = document.createElement('tr');
-    const dot = pos === 0 ? '<span class="striker-dot"></span>' : '';
-    tr.innerHTML = `
-      <td>${dot}<strong>${escapeHtml(b.name)}</strong></td>
-      <td class="num">${b.runs}</td>
-      <td class="num">${b.balls}</td>
-      <td class="num">${b.fours}</td>
-      <td class="num">${b.sixes}</td>
-      <td class="num">${calcSR(b.runs, b.balls)}</td>
-    `;
-    batBody.appendChild(tr);
-  });
+  if (inn.openersSelected === false) {
+    batBody.innerHTML = '<tr><td colspan="6" class="muted">Select opening batsmen to begin</td></tr>';
+  } else {
+    [inn.strikerIdx, inn.nonStrikerIdx].forEach((bIdx, pos) => {
+      const b = inn.batsmen[bIdx];
+      if (!b) return;
+      const tr = document.createElement('tr');
+      const dot = pos === 0 ? '<span class="striker-dot"></span>' : '';
+      tr.innerHTML = `
+        <td>${dot}<strong>${escapeHtml(b.name)}</strong></td>
+        <td class="num">${b.runs}</td>
+        <td class="num">${b.balls}</td>
+        <td class="num">${b.fours}</td>
+        <td class="num">${b.sixes}</td>
+        <td class="num">${calcSR(b.runs, b.balls)}</td>
+      `;
+      batBody.appendChild(tr);
+    });
+  }
 
   // Active Bowler
   const bowlBody = document.getElementById('liveBowlerBody');
-  const bw = inn.bowlers[inn.bowlerIdx];
-  bowlBody.innerHTML = bw ? `
-    <tr>
-      <td><strong>${escapeHtml(bw.name)}</strong> <span class="muted">${bw.bowlStyle !== 'None' ? '(' + bw.bowlStyle + ')' : ''}</span></td>
-      <td class="num">${formatOvers(bw.legalBalls)}</td>
-      <td class="num">${bw.maidens}</td>
-      <td class="num">${bw.runsConceded}</td>
-      <td class="num">${bw.wickets}</td>
-      <td class="num">${calcEco(bw.runsConceded, bw.legalBalls)}</td>
-    </tr>
-  ` : '';
+  if (inn.openersSelected === false) {
+    bowlBody.innerHTML = '<tr><td colspan="6" class="muted">Select opening bowler to begin</td></tr>';
+    openOpenersModal();
+  } else {
+    const bw = inn.bowlers[inn.bowlerIdx];
+    bowlBody.innerHTML = bw ? `
+      <tr>
+        <td><strong>${escapeHtml(bw.name)}</strong> <span class="muted">${bw.bowlStyle !== 'None' ? '(' + bw.bowlStyle + ')' : ''}</span></td>
+        <td class="num">${formatOvers(bw.legalBalls)}</td>
+        <td class="num">${bw.maidens}</td>
+        <td class="num">${bw.runsConceded}</td>
+        <td class="num">${bw.wickets}</td>
+        <td class="num">${calcEco(bw.runsConceded, bw.legalBalls)}</td>
+      </tr>
+    ` : '';
+  }
+}
+
+// =========================================
+// Select Opening Batsmen & Bowler Modal
+// =========================================
+function fillPlayerPlaceholder(selectEl, text) {
+  selectEl.innerHTML = '';
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = text;
+  placeholder.selected = true;
+  placeholder.disabled = true;
+  selectEl.appendChild(placeholder);
+}
+
+function openOpenersModal() {
+  const inn = currentInn();
+  if (!inn) return;
+
+  const batTeam = inn.batTeamKey === 'A' ? state.teamA : state.teamB;
+  const bowlTeam = inn.bowlTeamKey === 'A' ? state.teamA : state.teamB;
+
+  document.getElementById('openersModalTitle').textContent =
+    state.currentInnings === 0
+      ? '1st Innings — Select Openers & Bowler'
+      : '2nd Innings — Select Openers & Bowler';
+  document.getElementById('openersModalDesc').textContent =
+    `${batTeam.name} batting · ${bowlTeam.name} bowling`;
+
+  // Show Back button only before the 1st innings starts
+  document.getElementById('btnBackToSquads').style.display =
+    state.currentInnings === 0 && inn.legalBalls === 0 ? 'inline-flex' : 'none';
+
+  const strikerSel = document.getElementById('openerStrikerSelect');
+  const nonStrikerSel = document.getElementById('openerNonStrikerSelect');
+  const bowlerSel = document.getElementById('openerBowlerSelect');
+
+  fillPlayerPlaceholder(strikerSel, '-- Select striker --');
+  fillPlayerPlaceholder(nonStrikerSel, '-- Select non-striker --');
+  fillPlayerPlaceholder(bowlerSel, '-- Select opening bowler --');
+
+  inn.batsmen.forEach((b, idx) => {
+    const batStyle = batTeam.players[idx] ? batTeam.players[idx].batStyle : '';
+    const handTag = batStyle.startsWith('Left') ? 'LHB' : 'RHB';
+
+    const opt1 = document.createElement('option');
+    opt1.value = idx;
+    opt1.textContent = `${b.name} (${handTag})`;
+    strikerSel.appendChild(opt1);
+
+    const opt2 = document.createElement('option');
+    opt2.value = idx;
+    opt2.textContent = `${b.name} (${handTag})`;
+    nonStrikerSel.appendChild(opt2);
+  });
+
+  inn.bowlers.forEach((bw, idx) => {
+    const opt = document.createElement('option');
+    opt.value = idx;
+    const styleText = bw.bowlStyle && bw.bowlStyle !== 'None' ? bw.bowlStyle : 'Non-bowler';
+    opt.textContent = `${bw.name} (${styleText})`;
+    bowlerSel.appendChild(opt);
+  });
+
+  document.getElementById('modalOpeners').classList.add('open');
+}
+
+function confirmOpeners() {
+  const sVal = document.getElementById('openerStrikerSelect').value;
+  const nsVal = document.getElementById('openerNonStrikerSelect').value;
+  const bwVal = document.getElementById('openerBowlerSelect').value;
+
+  if (sVal === '' || nsVal === '' || bwVal === '') {
+    alert('Please select a striker, non-striker, and opening bowler.');
+    return;
+  }
+
+  const strikerIdx = parseInt(sVal, 10);
+  const nonStrikerIdx = parseInt(nsVal, 10);
+  const bowlerIdx = parseInt(bwVal, 10);
+
+  if (strikerIdx === nonStrikerIdx) {
+    alert('Striker and Non-Striker must be two different players.');
+    return;
+  }
+
+  const inn = currentInn();
+  inn.strikerIdx = strikerIdx;
+  inn.nonStrikerIdx = nonStrikerIdx;
+  inn.bowlerIdx = bowlerIdx;
+  inn.openersSelected = true;
+
+  closeModal('modalOpeners');
+  saveState();
+  renderScoring();
+}
+
+function cancelOpenersToSquads() {
+  closeModal('modalOpeners');
+  showPage('squads');
+}
+
+function ensureOpenersSelected() {
+  const inn = currentInn();
+  if (!inn) return false;
+  if (inn.openersSelected === false) {
+    openOpenersModal();
+    return false;
+  }
+  return true;
 }
 
 function swapStrike() {
+  if (!ensureOpenersSelected()) return;
   const inn = currentInn();
-  if (!inn) return;
   pushHistory();
   const tmp = inn.strikerIdx;
   inn.strikerIdx = inn.nonStrikerIdx;
@@ -392,6 +511,8 @@ function undoBall() {
     alert('Nothing to undo.');
     return;
   }
+  closeModal('modalOpeners');
+  closeModal('modalBowler');
   state = JSON.parse(historyStack.pop());
   saveState();
   if (state.matchOver) {
@@ -402,8 +523,9 @@ function undoBall() {
 }
 
 function recordBall(runs, type) {
+  if (!ensureOpenersSelected()) return;
   const inn = currentInn();
-  if (!inn || state.matchOver) return;
+  if (state.matchOver) return;
 
   pushHistory();
   const striker = inn.batsmen[inn.strikerIdx];
@@ -537,6 +659,7 @@ function endCurrentInningsManually() {
 
 // Extras Modal
 function openExtraModal(type) {
+  if (!ensureOpenersSelected()) return;
   pendingExtraType = type;
   const titles = { wide: 'Wide Ball (+1 extra)', noball: 'No Ball (+1 extra)', bye: 'Byes', legbye: 'Leg Byes' };
   document.getElementById('extraModalTitle').textContent = titles[type] || 'Extra';
@@ -550,6 +673,7 @@ function confirmExtra(runs) {
 
 // Wicket Modal
 function openWicketModal() {
+  if (!ensureOpenersSelected()) return;
   const inn = currentInn();
   const outSel = document.getElementById('outBatsmanSelect');
   const nextSel = document.getElementById('nextBatsmanSelect');
@@ -623,29 +747,28 @@ function confirmWicket() {
 function openBowlerModal() {
   const inn = currentInn();
   const sel = document.getElementById('newBowlerSelect');
-  sel.innerHTML = '';
+  fillPlayerPlaceholder(sel, '-- Select next bowler --');
   inn.bowlers.forEach((bw, idx) => {
     const opt = document.createElement('option');
     opt.value = idx;
-    opt.textContent = `${bw.name} (${formatOvers(bw.legalBalls)} ov, ${bw.wickets} wkt)`;
+    const styleText = bw.bowlStyle && bw.bowlStyle !== 'None' ? bw.bowlStyle : 'Non-bowler';
+    opt.textContent = `${bw.name} (${styleText} · ${formatOvers(bw.legalBalls)} ov, ${bw.wickets} wkt)`;
     if (idx === inn.bowlerIdx && inn.bowlers.length > 1) {
       opt.disabled = true;
     }
     sel.appendChild(opt);
   });
-  // Preselect next available bowler
-  for (let i = 0; i < inn.bowlers.length; i++) {
-    if (i !== inn.bowlerIdx) {
-      sel.value = i;
-      break;
-    }
-  }
   document.getElementById('modalBowler').classList.add('open');
 }
 
 function confirmNewBowler() {
+  const val = document.getElementById('newBowlerSelect').value;
+  if (val === '') {
+    alert('Please select a bowler for the next over.');
+    return;
+  }
   const inn = currentInn();
-  inn.bowlerIdx = parseInt(document.getElementById('newBowlerSelect').value, 10);
+  inn.bowlerIdx = parseInt(val, 10);
   closeModal('modalBowler');
   saveState();
   renderScoring();
@@ -744,7 +867,7 @@ function renderResult() {
               <th class="num">SR</th>
             </tr>
           </thead>
-          <tbody>${batRows}</tbody>
+          <tbody>${batRows || '<tr><td colspan="6" class="muted">No batsmen selected yet</td></tr>'}</tbody>
         </table>
       </div>
       <div class="muted" style="margin-top:8px; font-size:0.78rem;">
