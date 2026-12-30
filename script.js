@@ -900,5 +900,27 @@ function escapeHtml(str) {
   }[m]));
 }
 
+// =========================================
+// Hide "Download APK" Card Inside the App
+// =========================================
+function isRunningInsideApp() {
+  const ua = navigator.userAgent || '';
+  const isAndroidWebView = /; wv\)/i.test(ua) || (/Android/i.test(ua) && /Version\/[\d.]+/i.test(ua));
+  const isApkShell = !!(window.AndroidApp || window.FreeApp || window.__fhtaWeb || window.__fhtaEarly);
+  const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+  const isIosStandalone = window.navigator.standalone === true;
+  const isLocalAsset = window.location.protocol === 'file:' || window.location.hostname === 'appassets.androidplatform.net';
+
+  return isAndroidWebView || isApkShell || isStandalone || isIosStandalone || isLocalAsset;
+}
+
+function updateApkCardVisibility() {
+  const card = document.getElementById('apkDownloadCard');
+  if (!card) return;
+  card.style.display = isRunningInsideApp() ? 'none' : 'flex';
+}
+
 // Initialize on load
 loadState();
+updateApkCardVisibility();
+window.addEventListener('load', updateApkCardVisibility);
